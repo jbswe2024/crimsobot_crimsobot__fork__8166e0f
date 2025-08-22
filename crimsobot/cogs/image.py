@@ -262,31 +262,7 @@ class Image(commands.Cog):
         await asyncio.sleep(0.36)
 
         options = {'✅': True, '❌': False}
-
-        # add reactions to msg
-        for emoji in options:
-            await prompt.add_reaction(emoji)
-            await asyncio.sleep(0.36)
-
-        # define check for position vote
-        def check(reaction: discord.Reaction, user: discord.User) -> bool:
-            is_author = user == ctx.message.author
-            is_msg = reaction.message.id == prompt.id
-            is_valid = reaction.emoji in options
-
-            return is_author and is_msg and is_valid
-
-        # define default position, listen for user to specify different one
-        try:
-            reaction = await self.bot.wait_for('reaction_add', check=check, timeout=10)
-            flip = options[reaction[0].emoji]
-
-        except asyncio.TimeoutError:
-            flip = False
-
-        # delete prompt and vote, send image
-        await asyncio.sleep(0.36)
-        await prompt.delete()
+        flip = await self.option_handler(ctx, prompt, options, False)
 
         effect = 'currents'
         title = random.choice(CURRENTS)
@@ -465,6 +441,16 @@ class Image(commands.Cog):
         await asyncio.sleep(0.36)
 
         options = {'↖️': 1, '↗️': 2, '↙️': 3, '↘️': 4}
+        position = await self.option_handler(ctx, prompt, options, 4)
+
+        effect = 'pingbadge'
+        title = 'verpingt!'
+        await self.get_image_and_embed(ctx, image, effect, position, title)
+
+    @commands.command()
+    async def option_handler(self, ctx: commands.Context, prompt: discord.Message,
+                             options: Dict[str, Any], default_arg: Any) -> Any:
+        """Add emojis to an prompt-for-options embed, return an argument to pass to image handler"""
 
         # add reactions to msg
         for emoji in options:
@@ -482,20 +468,17 @@ class Image(commands.Cog):
         # define default position, listen for user to specify different one
         try:
             reaction = await self.bot.wait_for('reaction_add', check=check, timeout=10)
-            position = options[reaction[0].emoji]
+            arg = options[reaction[0].emoji]
 
         except asyncio.TimeoutError:
-            position = 4
+            arg = default_arg
 
         # delete prompt and vote, send image
         await asyncio.sleep(0.36)
         await prompt.delete()
 
-        effect = 'pingbadge'
-        title = 'verpingt!'
-        await self.get_image_and_embed(ctx, image, effect, position, title)
+        return arg
 
-    @commands.command()
     async def xokked(self, ctx: commands.Context, image: Optional[str] = None) -> None:
         """Get xokked!
 
